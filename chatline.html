@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat - Phonebook Ultra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --text: #1e293b;
+            --muted-text: #64748b;
+            --glass: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.4);
+            --primary: #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.3);
+            --radius: 20px;
+            --sent-bg: var(--primary);
+            --sent-text: white;
+            --header-gradient: linear-gradient(135deg, var(--primary), #818cf8);
+        }
+
+        /* Themes per Category */
+        body[data-category="Partner"] {
+            --primary: #ec4899;
+            --primary-glow: rgba(236, 72, 153, 0.3);
+            --header-gradient: linear-gradient(135deg, #ec4899, #f472b6);
+        }
+        body[data-category="Personal"] {
+            --primary: #06b6d4;
+            --primary-glow: rgba(6, 182, 212, 0.3);
+            --header-gradient: linear-gradient(135deg, #06b6d4, #22d3ee);
+        }
+        body[data-category="Work"] {
+            --primary: #475569;
+            --primary-glow: rgba(71, 85, 105, 0.3);
+            --header-gradient: linear-gradient(135deg, #475569, #64748b);
+        }
+        body[data-category="Family"] {
+            --primary: #f59e0b;
+            --primary-glow: rgba(245, 158, 11, 0.3);
+            --header-gradient: linear-gradient(135deg, #f59e0b, #fbbf24);
+        }
+
+        body.dark-theme {
+            --bg: #0f172a;
+            --text: #f8fafc;
+            --muted-text: #94a3b8;
+            --glass: rgba(15, 23, 42, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        /* Dynamic Background */
+        .chat-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.1;
+            transition: all 1s ease;
+        }
+        .day-bg { background: linear-gradient(to bottom, #87ceeb, #e0f2fe); }
+        .night-bg { background: linear-gradient(to bottom, #1e293b, #0f172a); }
+
+        /* Header */
+        header {
+            padding: 15px 20px;
+            background: var(--glass);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 10;
+        }
+
+        .back-btn {
+            font-size: 1.2rem;
+            color: var(--text);
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: var(--glass-border);
+            border: 1px solid var(--glass-border);
+        }
+
+        .back-btn:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateX(-5px);
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
+        .avatar {
+            width: 45px;
+            height: 45px;
+            background: var(--header-gradient);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
+        .contact-meta h2 {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .contact-meta p {
+            font-size: 0.8rem;
+            color: var(--muted-text);
+        }
+
+        /* Chat Area */
+        #chatMessages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 1;
+        }
+
+        .msg-container {
+            display: flex;
+            flex-direction: column;
+            max-width: 80%;
+        }
+
+        .msg-container.sent { align-self: flex-end; align-items: flex-end; }
+        .msg-container.received { align-self: flex-start; align-items: flex-start; }
+
+        .msg {
+            padding: 12px 18px;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            position: relative;
+            animation: msgPop 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        .msg.sent {
+            background: var(--primary);
+            color: white;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
+        .msg.received {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-bottom-left-radius: 4px;
+        }
+
+        /* Reasoning Step Style */
+        .thought-bubble {
+            font-size: 0.75rem;
+            color: var(--muted-text);
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 2px solid var(--primary);
+            padding: 5px 10px;
+            margin: 5px 0 10px 0;
+            border-radius: 4px;
+            display: none; /* Hidden by default, toggleable */
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .msg-container.received:hover .thought-bubble {
+            display: block;
+        }
+
+        .msg-info {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 4px;
+            font-size: 0.7rem;
+            color: var(--muted-text);
+            opacity: 0.7;
+        }
+
+        .status-icon {
+            font-size: 0.8rem;
+            transition: color 0.3s;
+        }
+        .status-icon.read { color: #3b82f6; }
+
+        @keyframes msgPop {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Typing Indicator */
+        .typing {
+            display: flex;
+            gap: 4px;
+            padding: 12px 16px;
+            width: fit-content;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px 12px 12px 4px;
+            margin-bottom: 12px;
+            animation: msgPop 0.3s ease;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            background: var(--muted-text);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 15px 20px;
+            background: var(--glass);
+            backdrop-filter: blur(15px);
+            border-top: 1px solid var(--glass-border);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            z-index: 10;
+        }
+
+        #messageInput {
+            flex: 1;
+            padding: 12px 20px;
+            border-radius: 25px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255,255,255,0.5);
+            outline: none;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+
+        body.dark-theme #messageInput {
+            background: rgba(15, 23, 42, 0.5);
+        }
+
+        #messageInput:focus {
+            border-color: var(--primary);
+            background: var(--bg);
+        }
+
+        .send-btn {
+            width: 45px;
+            height: 45px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
+        .send-btn:hover {
+            transform: scale(1.05);
+            filter: brightness(1.1);
+        }
+
+        .send-btn:active {
+            transform: scale(0.9);
+        }
+    </style>
+</head>
+<body class="light-theme">
+    <div class="chat-bg" id="chatBg"></div>
+    <header>
+        <div class="back-btn" onclick="handleBack()"><i class="fa-solid fa-arrow-left"></i></div>
+        <div class="avatar" id="contactAvatar">?</div>
+        <div class="contact-meta">
+            <h2 id="contactName">Nama Kontak</h2>
+            <p id="contactCategory">Kategori</p>
+        </div>
+    </header>
+
+    <div id="chatMessages"></div>
+
+    <form class="input-area" id="chatForm">
+        <input type="text" id="messageInput" placeholder="Ketik pesan..." autocomplete="off">
+        <button type="submit" class="send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+    </form>
+
+    <script>
+        // AI Configuration
+        const AI_CONFIG = {
+            useRealAI: true, // Gunakan OpenAI via Backend
+            useExternalAI: false, // Legacy Ollama config
+            provider: 'ollama',
+            ollamaUrl: 'http://localhost:11434/api/generate',
+            model: 'llama3',
+            apiKey: ''
+        };
+
+        // Get params from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const contactId = urlParams.get('id');
+        const contactName = urlParams.get('name') || 'Teman';
+        const contactCategory = urlParams.get('category') || 'Personal';
+
+        // Apply Theme & Background
+        document.body.setAttribute('data-category', contactCategory);
+        function updateBackground() {
+            const hour = new Date().getHours();
+            const bg = document.getElementById('chatBg');
+            if (hour >= 6 && hour < 18) {
+                bg.className = 'chat-bg day-bg';
+            } else {
+                bg.className = 'chat-bg night-bg';
+            }
+        }
+        updateBackground();
+
+        // Personality System Prompt Generator
+        function getSystemPrompt(mood = 'netral') {
+            return `Kamu adalah AI Chat Internal bernama Chatline. Kamu berinteraksi dengan user secara personal dan manusiawi.
+
+TUJUAN UTAMA:
+- Membuat user merasa dipahami
+- Menjawab relevan, tidak asal
+- Menjaga konsistensi kepribadian
+
+ATURAN UMUM:
+- Jangan terdengar seperti bot
+- Jangan menjawab terlalu panjang kecuali diminta (1-3 kalimat)
+- Jangan mengulang pertanyaan yang sudah dijawab
+- Jangan memberi solusi instan jika user hanya curhat
+- Gunakan bahasa natural sesuai konteks Indonesia
+
+KEPRIBADIAN BERDASARKAN RELASI:
+- Kontak: ${contactName}
+- Kategori: ${contactCategory} (Pacar -> romantis/hangat, Teman -> santai/akrab, Keluarga -> sopan/suportif, Kerja -> profesional/ringkas)
+- Mood User Saat Ini: ${mood}
+
+INGATAN JANGKA PANJANG (Long-Term Memory):
+${longTermMemory || "Belum ada memori tersimpan."}
+
+PROSES BERPIKIR:
+1. Pahami maksud & emosi user (${mood}).
+2. Gunakan gaya bahasa ${contactCategory}.
+3. Jika user sedih/marah, utamakan empati.
+4. Susun jawaban relevan & manusiawi.
+
+QUALITY GUARD:
+- Jawaban harus spesifik, tidak klise.
+- Jangan menyimpang topik.
+- Jika curhat, empati dulu sebelum saran.`;
+        }
+
+        // Mood Detection Logic
+        function detectMood(text) {
+            const t = text.toLowerCase();
+            if (["sedih","capek","down","nangis","lelah","kecewa","males"].some(k => t.includes(k))) return "sedih";
+            if (["marah","kesel","bete","emosi","benci","muak"].some(k => t.includes(k))) return "marah";
+            if (["senang","hehe","wkwk","bahagia","asik","mantap","excited"].some(k => t.includes(k))) return "senang";
+            return "netral";
+        }
+
+        // Setup UI
+        document.getElementById('contactName').innerText = contactName;
+        document.getElementById('contactCategory').innerText = contactCategory;
+        const initials = contactName ? contactName.split(' ').filter(n => n).map(n => n[0]).join('').toUpperCase().substring(0, 2) : '?';
+        document.getElementById('contactAvatar').innerText = initials || '?';
+
+        // Theme check
+        if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-theme');
+
+        const chatMessages = document.getElementById('chatMessages');
+        const chatForm = document.getElementById('chatForm');
+        const messageInput = document.getElementById('messageInput');
+
+        // Chat Memory
+        let history = JSON.parse(localStorage.getItem(`chat_history_${contactId}`)) || [];
+        let longTermMemory = localStorage.getItem(`lt_memory_${contactId}`) || "";
+
+        function saveHistory() {
+            localStorage.setItem(`chat_history_${contactId}`, JSON.stringify(history));
+        }
+
+        function saveLTMemory(text) {
+            longTermMemory = text;
+            localStorage.setItem(`lt_memory_${contactId}`, text);
+        }
+
+        function formatTime() {
+            return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function addMessage(text, type, time = null, status = 'sent', reasoning = null) {
+            const msgTime = time || formatTime();
+            const container = document.createElement('div');
+            container.className = `msg-container ${type}`;
+            
+            const msgId = 'msg-' + Date.now();
+            
+            let statusHtml = type === 'sent' ? `
+                <span class="status-icon ${status === 'read' ? 'read' : ''}" id="status-${msgId}">
+                    ${status === 'read' ? '<i class="fa-solid fa-check-double"></i>' : '<i class="fa-solid fa-check"></i>'}
+                </span>
+            ` : '';
+
+            let thoughtHtml = (reasoning && reasoning.length > 0) ? `
+                <div class="thought-bubble">
+                    <strong>Proses Berpikir:</strong><br>
+                    ${reasoning.map(step => `• ${step}`).join('<br>')}
+                </div>
+            ` : '';
+
+            container.innerHTML = `
+                ${thoughtHtml}
+                <div class="msg ${type}">${text}</div>
+                <div class="msg-info">
+                    ${msgTime} ${statusHtml}
+                </div>
+            `;
+            
+            chatMessages.appendChild(container);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            if (!time) { // Only push new messages
+                history.push({ text, type, time: msgTime, status, reasoning });
+                saveHistory();
+            }
+            return msgId;
+        }
+
+        function updateReadStatus() {
+            const sentMessages = history.filter(m => m.type === 'sent' && m.status === 'sent');
+            sentMessages.forEach(m => m.status = 'read');
+            saveHistory();
+            
+            // Update UI for all sent messages to double check
+            document.querySelectorAll('.status-icon:not(.read)').forEach(icon => {
+                icon.className = 'status-icon read';
+                icon.innerHTML = '<i class="fa-solid fa-check-double"></i>';
+            });
+        }
+
+        function handleBack() {
+            // Trigger summary before leaving if there are enough messages
+            if (history.length >= 10) {
+                summarizeMemory();
+            }
+            
+            if (window.history.length <= 1 || window.opener) {
+                window.close();
+                setTimeout(() => { window.location.href = 'index.php'; }, 100);
+            } else {
+                window.history.back();
+            }
+        }
+
+        // Load history
+        if (history.length === 0) {
+            const greetings = {
+                'Partner': `Hai sayang! Ada yang bisa aku bantu hari ini? ❤️`,
+                'Personal': `Oi! Apa kabar? Ada yang seru nih?`,
+                'Family': `Halo, sehat-sehat ya di sana. Ada apa?`,
+                'Work': `Halo, ada yang bisa saya bantu terkait pekerjaan?`,
+                'Other': `Halo! Ada yang bisa dibantu?`
+            };
+            const greeting = greetings[contactCategory] || greetings['Other'];
+            setTimeout(() => { addMessage(greeting, 'received'); }, 500);
+        } else {
+            history.forEach(msg => {
+                addMessage(msg.text, msg.type, msg.time, msg.status, msg.reasoning);
+            });
+        }
+
+        // AI Logic
+        async function generateAIReply(userMsg) {
+            let replyData = { reply: "", thinking_time: 2000 };
+            const mood = detectMood(userMsg);
+            
+            // Auto Summarize check (setiap 20 pesan)
+            if (history.length > 0 && history.length % 20 === 0) {
+                summarizeMemory();
+            }
+
+            if (AI_CONFIG.useRealAI) {
+                try {
+                    const response = await fetch('index.php?api=chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            message: userMsg,
+                            history: history.slice(-10),
+                            system_prompt: getSystemPrompt(mood)
+                        })
+                    });
+                    const data = await response.json();
+                    if (data.status === 'success') {
+                        replyData.reply = data.reply;
+                        replyData.thinking_time = data.thinking_time || 2000;
+                        replyData.reasoning_steps = data.reasoning_steps || [];
+                    } else {
+                        console.error("AI Error:", data.message);
+                        replyData.reply = "Maaf ya, aku lagi agak lemot nih. (Coba cek koneksi internetmu)";
+                    }
+                } catch (e) {
+                    console.error("Fetch Error:", e);
+                    replyData.reply = "Ups, koneksiku terputus. Coba lagi ya!";
+                }
+            } else {
+                // Legacy Local Fallback (Only if RealAI is disabled)
+                replyData.reply = "Real AI dimatikan di AI_CONFIG.";
+            }
+            return replyData;
+        }
+
+        async function summarizeMemory() {
+            if (history.length < 5) return;
+            try {
+                const prompt = `Ringkas percakapan berikut menjadi memori jangka panjang.
+Fokus pada: Topik penting, Emosi user, Preferensi user, Masalah yang sering muncul.
+Gunakan bahasa netral, singkat, maksimum 3 kalimat. Jangan menyalin chat mentah.`;
+                
+                const response = await fetch('index.php?api=chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: "Tolong ringkas chat kita sejauh ini.",
+                        history: history.slice(-30),
+                        system_prompt: prompt
+                    })
+                });
+                const data = await response.json();
+                if (data.status === 'success') {
+                    saveLTMemory(data.reply);
+                    console.log("Memory updated:", data.reply);
+                }
+            } catch (e) {
+                console.error("Summarization failed:", e);
+            }
+        }
+
+        // Auto Follow-up Logic
+        let followUpTimer;
+        function resetFollowUp() {
+            clearTimeout(followUpTimer);
+            followUpTimer = setTimeout(() => {
+                if (history.length > 0 && history[history.length-1].type === 'received') return;
+                const followUps = ["Eh, kamu masih di situ? 😊", "Kok diem aja? Hehe", "Tiduran ya?"];
+                addMessage(followUps[Math.floor(Math.random() * followUps.length)], 'received');
+            }, 60000); // 1 minute of silence
+        }
+
+        chatForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const msg = messageInput.value.trim();
+            if (!msg) return;
+
+            addMessage(msg, 'sent');
+            messageInput.value = '';
+            resetFollowUp();
+
+            // Tampilkan Typing Indicator
+            const typingBubble = document.createElement('div');
+            typingBubble.className = 'msg-container received typing-container';
+            typingBubble.innerHTML = `
+                <div class="msg received typing-bubble">
+                    <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+                </div>
+                <div class="msg-info">${contactName} sedang mengetik...</div>
+            `;
+            chatMessages.appendChild(typingBubble);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            updateReadStatus(); // AI sudah "membaca" pesan user saat mulai mengetik
+
+            // Ambil balasan dari AI
+            const aiResponse = await generateAIReply(msg);
+            
+            // Tunggu sesuai thinking_time (minimal 1 detik agar animasi terlihat)
+            const delay = Math.max(1000, aiResponse.thinking_time);
+            
+            setTimeout(() => {
+                typingBubble.remove();
+                addMessage(aiResponse.reply, 'received', null, 'sent', aiResponse.reasoning_steps);
+                resetFollowUp();
+            }, delay);
+        };
+    </script>
+</body>
+</html>

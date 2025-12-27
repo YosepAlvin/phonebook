@@ -1,0 +1,77 @@
+[
+    {
+        "id": 1766829701000,
+        "name": "Budi Santoso",
+        "phone": "081234567890",
+        "category": "Work"
+    },
+    {
+        "id": 1766829701001,
+        "name": "Siti Aminah",
+        "phone": "081345678901",
+        "category": "Work"
+    },
+    {
+        "id": 1766829701002,
+        "name": "Agus Setiawan",
+        "phone": "081456789012",
+        "category": "Work"
+    },
+    {
+        "id": 1766829701003,
+        "name": "Dewi Lestari",
+        "phone": "081567890123"
+    },
+    {
+        "id": 1766829701004,
+        "name": "Eko Prasetyo",
+        "phone": "081678901234",
+        "category": "Work"
+    },
+    {
+        "id": 1766829701005,
+        "name": "Fitriani",
+        "phone": "081789012345",
+        "category": "Work"
+    },
+    {
+        "id": 1766829701006,
+        "name": "Hendra Wijaya",
+        "phone": "081890123456",
+        "category": "Work"
+    },
+    {
+        "id": 1766829701007,
+        "name": "Cella",
+        "phone": "081901234567",
+        "category": "Personal"
+    },
+    {
+        "id": 1766829701008,
+        "name": "Joko Susilo",
+        "phone": "082012345678",
+        "category": "Personal"
+    },
+    {
+        "id": 1766829701009,
+        "name": "Lani Marlina",
+        "phone": "082123456789"
+    },
+    {
+        "id": 1766829914000,
+        "name": "Rudi",
+        "phone": "08765421456"
+    },
+    {
+        "id": 1766829983000,
+        "name": "Rudi",
+        "phone": "08765421456",
+        "category": "Personal"
+    },
+    {
+        "id": 1766834927000,
+        "name": "bapak",
+        "phone": "089757325441",
+        "category": "Family"
+    }
+]
